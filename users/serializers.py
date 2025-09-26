@@ -1,60 +1,32 @@
 from rest_framework import serializers
-from django.contrib.auth.models import User
+from users.models import CustomUser
 from django.contrib.auth.password_validation import validate_password
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-
-class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, validators=[validate_password])
+class AdminRegistrationSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
+    password2 = serializers.CharField(write_only=True, required=True)
 
     class Meta:
-        model = User
-        fields = ('username','email', 'password', 'first_name', 'last_name')
-
-    def create(self, validated_data):
-        user = User.objects.create_user(
-            username=validated_data['username'],
-            email=validated_data['email'],
-            password=validated_data['password']
-        )
-        return user
-    
-class UserSerializer(serializers.ModelSerializer):
-    class Meta:
-        model=User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name')
+        model = CustomUser
+        fields = ('first_name', 'last_name', 'username', 'password', 'password2', 'email', 'user_type')
         extra_kwargs = {
-            "email": {"required": False},
-            "username": {"required": False},
+            'password': {'write_only': True}
         }
 
-
-class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    @classmethod
-    def get_token(cls, user):
-        token = super().get_token(user)
-        token['username'] = user.username
-        return token
-
     def validate(self, attrs):
-        # allow email instead of username
-        username = attrs.get("username")
-        if User.objects.filter(email=username).exists():
-            user = User.objects.get(email=username)
-            attrs["username"] = user.username
-        return super().validate(attrs)
-    
+        if attrs['password'] != attrs['password2']:
+            raise serializers.ValidationError({"password": "Password fields didn't match."}) 
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop('password2')  # Remove password2 before creating user
+        user = CustomUser.objects.create_user(**validated_data)
+        user.is_staff = True
+        user.is_superuser = True
+        user.save()
+        return user
+
 class AdminUserSerializer(serializers.ModelSerializer):
     class Meta:
-        model = User
+        model = CustomUser
         fields = ('id', 'username', 'email', 'first_name', 'last_name', 'is_staff', 'is_superuser')
-
-
-class AdminPasswordResetSerializer(serializers.Serializer):
-    new_password = serializers.CharField(write_only=True)
-
-    def validate_new_password(self, value):
-        # Use Django's built-in password validators
-        from django.contrib.auth.password_validation import validate_password
-        validate_password(value)
-        return value

@@ -130,6 +130,8 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+AUTH_USER_MODEL = 'users.CustomUser'
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -154,4 +156,6 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = "education.all365@gmail.com"
 EMAIL_HOST_PASSWORD = "jmmr klre ijyw zgva"   # use Gmail App Password, not real password
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+APPEND_SLASH = False
 

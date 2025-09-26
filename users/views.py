@@ -1,57 +1,44 @@
-from rest_framework import generics, permissions, viewsets
-from django.contrib.auth.models import User
-from .serializers import RegisterSerializer, UserSerializer
-from rest_framework_simplejwt.views import TokenObtainPairView
-from .serializers import CustomTokenObtainPairSerializer, AdminUserSerializer, AdminPasswordResetSerializer
-
-from rest_framework.decorators import action
+from rest_framework import viewsets, status, permissions
 from rest_framework.response import Response
-from rest_framework import status
-from django.core.mail import send_mail
-from django.conf import settings
-class RegisterView(generics.CreateAPIView):
-    queryset = User.objects.all()
-    serializer_class = RegisterSerializer
+from .models import CustomUser
+from .Serializers.StudentSerializers import StudentSerializer
+from .Serializers.TeacherSerializers import TeacherSerializer
+from .serializers import AdminRegistrationSerializer
+
+class RegistrationViewSet(viewsets.ViewSet):
     permission_classes = [permissions.AllowAny]
 
-class ProfileView(generics.RetrieveUpdateAPIView):
-    serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    def create(self, request):
+        user_type = request.data.get('user_type', 'student')
 
-    def get_object(self):
-        return self.request.user
-    
-class CustomLoginView(TokenObtainPairView):
-    permission_classes = [permissions.AllowAny]   # ✅ allow anyone to login
+        if user_type == 'student':
+            # separate user data
+            user_data = {
+                "first_name": request.data.get("first_name"),
+                "last_name": request.data.get("last_name"),
+                "username": request.data.get("username"),
+                "email": request.data.get("email"),
+                "password": request.data.get("password"),
+                "password2": request.data.get("password2"),
+            }
+            student_data = {
+                "roll_number": request.data.get("roll_number"),
+                "photo": request.data.get("photo"),
+                "user": user_data
+            }
+            serializer = StudentSerializer(data=student_data)
 
+        elif user_type == 'teacher':
+            serializer = TeacherSerializer(data=request.data)
 
-class IsAdmin(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return request.user and request.user.is_staff
-    
-class AdminUserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all()
-    serializer_class = AdminUserSerializer
-    permission_classes = [IsAdmin]
+        elif user_type == 'admin':
+            serializer = AdminRegistrationSerializer(data=request.data)
 
-    @action(detail=True, methods=['post'], url_path='reset-password')
-    def reset_password(self, request, pk=None):
-        user = self.get_object()
-        serializer = AdminPasswordResetSerializer(data=request.data)
+        else:
+            return Response({"error": "Invalid user type"}, status=status.HTTP_400_BAD_REQUEST)
+
         if serializer.is_valid():
-            new_password = serializer.validated_data['new_password']
-            user.set_password(new_password)
-            user.save()
-
-            # Send email
-            send_mail(
-                subject="Your password has been reset",
-                message=f"Hello {user.first_name},\n\nYour new password is: {new_password}",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=False,
-            )
-
-            return Response({"detail": "Password reset successfully and email sent."}, status=status.HTTP_200_OK)
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
