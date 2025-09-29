@@ -155,3 +155,5 @@ EMAIL_HOST_USER = "education.all365@gmail.com"
 EMAIL_HOST_PASSWORD = "jmmr klre ijyw zgva"   # use Gmail App Password, not real password
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
+AUTH_USER_MODEL = 'users.CustomUser'
+

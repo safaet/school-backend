@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 class AdminUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'is_staff', 'is_superuser')
+        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'role', 'is_staff', 'is_superuser')
 
 class AdminPasswordResetSerializer(serializers.Serializer):
     new_password = serializers.CharField(write_only=True)

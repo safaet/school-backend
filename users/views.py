@@ -1,5 +1,5 @@
 from rest_framework import generics, permissions, viewsets
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from .serializers import RegisterSerializer, UserSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 from .serializers import CustomTokenObtainPairSerializer, AdminUserSerializer, AdminPasswordResetSerializer
@@ -9,6 +9,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.core.mail import send_mail
 from django.conf import settings
+
+User = get_user_model()
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
